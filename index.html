@@ -1,32 +1,507 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="css/style.css" />
-    <title>Sin título</title>
-    <meta name="author" content="USUARIO" />
-    
-    
-  </head>
-  <body>
-    <div id="game">
-      <canvas id="mainCanvas" width="256" height="224">No Canvas Support</canvas>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Top Songs Semanal - LATAM</title>
+  <style>
+    :root {
+      --bg-color: #121212;
+      --card-bg: #1e1e1e;
+      --accent-color: #1db954;
+      --text-main: #ffffff;
+      --text-muted: #b3b3b3;
+      --border-color: #282828;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      padding: 2rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      max-width: 800px;
+      width: 100%;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      color: var(--accent-color);
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    select, input {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    select {
+      cursor: pointer;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    input[type="text"] {
+      flex: 2;
+      min-width: 200px;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent-color);
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .song-card {
+      background-color: var(--card-bg);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .song-card:hover {
+      background-color: #2a2a2a;
+      transform: translateY(-2px);
+    }
+
+    .rank {
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: var(--accent-color);
+      min-width: 30px;
+      text-align: center;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .title {
+      font-weight: 600;
+      font-size: 1.05rem;
+    }
+
+    .artist {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 2rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>Top Songs Semanal</h1>
+      <p class="subtitle">Semana del 30 de julio de 2026</p>
+    </header>
+
+    <div class="controls">
+      <select id="regionSelect">
+        <option value="mexico">México (Mexico City)</option>
+        <option value="argentina">Argentina (Buenos Aires)</option>
+        <option value="colombia">Colombia (Bogotá)</option>
+      </select>
+
+      <input type="text" id="searchInput" placeholder="Buscar canción o artista...">
     </div>
-    <div id="controller">
-      <div id="controller_dpad">
-        <div id="controller_left"></div>
-        <div id="controller_right"></div>
-        <div id="controller_up"></div>
-        <div id="controller_down"></div>
-      </div>
-      <div id="controller_select" class="capsuleBtn">Select</div>
-      <div id="controller_start" class="capsuleBtn">Start</div>
-      <div id="controller_b" class="roundBtn">B</div>
-      <div id="controller_a" class="roundBtn">A</div>
-    </div>      
-    <script src="js/binjgb.js"></script>
-    <script src="js/script.js"></script>
-    <script src="js/debugger.js"></script>
+
+    <div class="song-list" id="songList">
+      <!-- Las canciones se renderizan dinámicamente aquí -->
+    </div>
+  </div>
+
+  <script>
+    const topSongs = {
+      mexico: [
+        { rank: 1, title: "Nalguita y Teta", artist: "Neton Vega" },
+        { rank: 2, title: "Ayúdame", artist: "LOS DOS DE TAMAULIPAS" },
+        { rank: 3, title: "Todo Lo Fue", artist: "Lenin Ramírez" },
+        { rank: 4, title: "Polvo Rosita", artist: "Lenin Ramírez" },
+        { rank: 5, title: "Pvta Luna", artist: "Neton Vega" },
+        { rank: 6, title: "DEMENCIA", artist: "Junior H, Gael Valenzuela" },
+        { rank: 7, title: "daño", artist: "Peso Pluma, Tito Double P" },
+        { rank: 8, title: "Ya Borracho", artist: "Herencia De Grandes" },
+        { rank: 9, title: "TU SANCHO", artist: "Fuerza Regida" },
+        { rank: 10, title: "SUPERESTRELLA", artist: "Aitana" },
+        { rank: 11, title: "Tus Mentiras (En Vivo)", artist: "Moy Bobadilla" },
+        { rank: 12, title: "El Final De Nuestra Historia", artist: "La Arrolladora Banda El Limón De Rene Camacho" },
+        { rank: 13, title: "La Formula", artist: "El Rabbanito" },
+        { rank: 14, title: "Marlboro Rojo", artist: "Fuerza Regida" },
+        { rank: 15, title: "Que Nadie Sepa", artist: "Cardenales De Nuevo León" },
+        { rank: 16, title: "Amor", artist: "Emmanuel Cortes" },
+        { rank: 17, title: "ME VALE V", artist: "Tito Double P" },
+        { rank: 18, title: "FREESTYLE", artist: "Hermanos Espinoza" },
+        { rank: 19, title: "2+2", artist: "Omar Camacho, Victor Mendivil" },
+        { rank: 20, title: "POR SUS BESOS", artist: "Tito Double P" },
+        { rank: 21, title: "caperuza", artist: "Fuerza Regida" },
+        { rank: 22, title: "MATCHA", artist: "Los Dareyes De La Sierra" },
+        { rank: 23, title: "Me Rehúso", artist: "Danny Ocean" },
+        { rank: 24, title: "El Fin del Mundo", artist: "La La Love You, Axolotes Mexicanos" },
+        { rank: 25, title: "Oye Mi Amor", artist: "Maná" },
+        { rank: 26, title: "Doma", artist: "Jósean Log" },
+        { rank: 27, title: "Mi Entorno", artist: "Virlan Garcia" },
+        { rank: 28, title: "Noche Perfecta", artist: "Calle 24, Fuerza Regida" },
+        { rank: 29, title: "Y LLORO", artist: "Junior H" },
+        { rank: 30, title: "PUES QUE LE HAGO ?", artist: "Chuyin" },
+        { rank: 31, title: "EL AMOR DE SU VIDA", artist: "Grupo Frontera, Grupo Firme" },
+        { rank: 32, title: "QUE ONDA", artist: "Calle 24, Chino Pacas, Fuerza Regida" },
+        { rank: 33, title: "PUES YA NI PEDO", artist: "Chuyin, Fuerza Regida" },
+        { rank: 34, title: "COQUETA", artist: "Fuerza Regida, Grupo Frontera" },
+        { rank: 35, title: "tu con el", artist: "Peso Pluma, Tito Double P" },
+        { rank: 36, title: "Perlas Negras", artist: "Natanael Cano, Gabito Ballesteros" },
+        { rank: 37, title: "Tiroteo - Remix", artist: "Marc Seguí, Rauw Alejandro, Pol Granch" },
+        { rank: 38, title: "ANSIEDAD", artist: "Fuerza Regida" },
+        { rank: 39, title: "Cuando No Era Cantante RMX - Remix", artist: "El Bogueto, Anuel AA, Fuerza Regida, Yung Beef" },
+        { rank: 40, title: "LETAL", artist: "Junior H, Gael Valenzuela, Peso Pluma" },
+        { rank: 41, title: "chiclona", artist: "Peso Pluma, Tito Double P, LENCHO" },
+        { rank: 42, title: "dopamina", artist: "Peso Pluma, Tito Double P" },
+        { rank: 43, title: "EXCESOS", artist: "Fuerza Regida" },
+        { rank: 44, title: "Tu Boda", artist: "Oscar Maydon, Fuerza Regida" },
+        { rank: 45, title: "Cuando No Era Cantante", artist: "El Bogueto, Yung Beef" },
+        { rank: 46, title: "El Precio De La Soledad", artist: "Alfredo Olivas" },
+        { rank: 47, title: "Regalo De Dios", artist: "Julión Álvarez y su Norteño Banda" },
+        { rank: 48, title: "King of Watches", artist: "Omar Camacho" },
+        { rank: 49, title: "Matcha Latte", artist: "Grupo Firme, Octavio Cuadras" },
+        { rank: 50, title: "Belleza De Cantina", artist: "Cardenales De Nuevo León" },
+        { rank: 51, title: "HOLLYWOOD", artist: "Peso Pluma, Estevan Plazola" },
+        { rank: 52, title: "MIENTRAS DUERMES", artist: "Junior H" },
+        { rank: 53, title: "El Beneficio De La Duda", artist: "Grupo Firme" },
+        { rank: 54, title: "Recuerdos en Común", artist: "Eden Muñoz, Alfredo Olivas" },
+        { rank: 55, title: "4x4", artist: "Omar Camacho, Victor Mendivil, Angel Almaguer, $HUPE" },
+        { rank: 56, title: "BAILE INoLVENABLE", artist: "Bad Bunny" },
+        { rank: 57, title: "7-3", artist: "Peso Pluma, Tito Double P" },
+        { rank: 58, title: "Todo a Su Tiempo", artist: "Neton Vega, JR" },
+        { rank: 59, title: "CHAVALITAS", artist: "Fuerza Regida" },
+        { rank: 60, title: "LAS NOCHES", artist: "Junior H" },
+        { rank: 61, title: "SUIZA", artist: "Calle 24" },
+        { rank: 62, title: "TÓXICOS", artist: "Calle 24" },
+        { rank: 63, title: "Si Antes Te Hubiera Conocido", artist: "KAROL G" },
+        { rank: 64, title: "Frecuencia", artist: "Los Dareyes De La Sierra" },
+        { rank: 65, title: "Después de Ti, ¿Quién?", artist: "La Adictiva" },
+        { rank: 66, title: "DtMF", artist: "Bad Bunny" },
+        { rank: 67, title: "A Lo Mejor", artist: "Banda MS de Sergio Lizárraga" },
+        { rank: 68, title: "Desvelado", artist: "Bobby Pulido" },
+        { rank: 69, title: "PIÉNSALO", artist: "Junior H" },
+        { rank: 70, title: "Que Gacho", artist: "Luis R Conriquez, Neton Vega" },
+        { rank: 71, title: "ni pedo", artist: "Peso Pluma, Tito Double P" },
+        { rank: 72, title: "Es un Secreto", artist: "Plan B" },
+        { rank: 73, title: "Madonna", artist: "Natanael Cano, Oscar Maydon" },
+        { rank: 74, title: "Mi Segunda Vida", artist: "La Arrolladora Banda El Limón De Rene Camacho" },
+        { rank: 75, title: "La Ciudad del Sol", artist: "Omar Camacho, Oscar Maydon" },
+        { rank: 76, title: "Como En Los Viejos Tiempos", artist: "Eden Muñoz" },
+        { rank: 77, title: "CASADITAS", artist: "Chuyin" },
+        { rank: 78, title: "Canasteo", artist: "Régulo Molina, Oscar Maydon, Neton Vega" },
+        { rank: 79, title: "TRES BOTELLAS", artist: "Tito Double P" },
+        { rank: 80, title: "LAGUNAS", artist: "Peso Pluma, Jasiel Nuñez" },
+        { rank: 81, title: "Morena", artist: "Neton Vega, Peso Pluma" },
+        { rank: 82, title: "Rosa Que Linda Eres", artist: "El Cartel De Nuevo Leon" },
+        { rank: 83, title: "Voy Llegando a tu Ciudad", artist: "Cornelio Vega y su Dinastia" },
+        { rank: 84, title: "Cuál Adiós", artist: "Banda Clave Nueva" },
+        { rank: 85, title: "PERO NO TE ENAMORES", artist: "Fuerza Regida" },
+        { rank: 86, title: "Gastando Verdes", artist: "LOS DOS DE TAMAULIPAS" },
+        { rank: 87, title: "Extssy Model", artist: "Junior H" },
+        { rank: 88, title: "Rosa Pastel", artist: "Belanova" },
+        { rank: 89, title: "Delirium", artist: "Neton Vega" },
+        { rank: 90, title: "29:11", artist: "Hermanos Espinoza" },
+        { rank: 91, title: "A chillar a otra parte", artist: "Pesado" },
+        { rank: 92, title: "Gané", artist: "Victor Mendivil, Gabito Ballesteros" },
+        { rank: 93, title: "LA CANCIÓN", artist: "J Balvin, Bad Bunny" },
+        { rank: 94, title: "DOS DÍAS", artist: "Tito Double P, Peso Pluma" },
+        { rank: 95, title: "Por Esos Ojos", artist: "Fuerza Regida" },
+        { rank: 96, title: "El Hijo Mayor", artist: "Junior H" },
+        { rank: 97, title: "Rosas", artist: "La Oreja de Van Gogh" },
+        { rank: 98, title: "Encantadora", artist: "Yandel" },
+        { rank: 99, title: "TATTOO", artist: "Tito Double P" },
+        { rank: 100, title: "Ya Fue", artist: "Herencia De Grandes" }
+      ],
+      argentina: [
+        { rank: 1, title: "AL GOLPITO", artist: "Quevedo, Nueva Línea" },
+        { rank: 2, title: "De Lejitos - Remix", artist: "Jay Wheeler, Omar Courtz" },
+        { rank: 3, title: "Puñaladas", artist: "Lauta, Amigo de Artistas, Tote" },
+        { rank: 4, title: "UWAIE - versión cumbia", artist: "Max Carra" },
+        { rank: 5, title: "La Noche Sin Tí", artist: "Los Huayra" },
+        { rank: 6, title: "KOKO", artist: "Omar Courtz" },
+        { rank: 7, title: "SUPERESTRELLA", artist: "Aitana" },
+        { rank: 8, title: "Dichavate", artist: "Ya Ice Dilan, Rey Tony, Helabusador, JipMusic Global, Dj Honda" },
+        { rank: 9, title: "TU VECINO NOS CONOCE", artist: "Roze Oficial, Max Carra, Valen, RAMKY EN LOS CONTROLES" },
+        { rank: 10, title: "Cuando No Era Cantante RMX - Remix", artist: "El Bogueto, Anuel AA, Fuerza Regida, Yung Beef" },
+        { rank: 11, title: "Para La Gilada - Remix", artist: "Meta Guacha, Callejero Fino, BM" },
+        { rank: 12, title: "LA GRACIOSA", artist: "Quevedo, Elvis Crespo" },
+        { rank: 13, title: "Un Ángel para Tu Soledad", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 14, title: "Las mas bonitas son p#tas", artist: "Anuel AA" },
+        { rank: 15, title: "Soy Favela", artist: "La T y La M" },
+        { rank: 16, title: "FOREVER TU GANTEL", artist: "Omar Courtz, Ñengo Flow" },
+        { rank: 17, title: "POR SI MAÑANA NO ESTOY", artist: "Omar Courtz" },
+        { rank: 18, title: "Creo", artist: "Callejeros" },
+        { rank: 19, title: "capaz (merengueton)", artist: "Alleh, Yorghaki" },
+        { rank: 20, title: "Por Mil Noches", artist: "Airbag" },
+        { rank: 21, title: "Como Eran Las Cosas", artist: "Babasonicos" },
+        { rank: 22, title: "Pasos Al Costado", artist: "Turf" },
+        { rank: 23, title: "Un Poco de Amor Francés", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 24, title: "Pensamientos", artist: "Airbag" },
+        { rank: 25, title: "Tan Lejos", artist: "No Te Va Gustar, Juan Casanova" },
+        { rank: 26, title: "Corazón Sin Cara - En Vivo", artist: "Simon Aguirre" },
+        { rank: 27, title: "La Plena - W Sound 05", artist: "W Sound, Beéle, Ovy On The Drums" },
+        { rank: 28, title: "LA VILLA", artist: "Ryan Castro, Kapo, Gangsta" },
+        { rank: 29, title: "Encantadora", artist: "Yandel" },
+        { rank: 30, title: "BAILE INOLVIDABLE", artist: "Bad Bunny" },
+        { rank: 31, title: "Dai Dai", artist: "Shakira, Burna Boy" },
+        { rank: 32, title: "TU VAS SIN (fav)", artist: "Rels B" },
+        { rank: 33, title: "Nunca quise", artist: "Intoxicados" },
+        { rank: 34, title: "A las Nueve", artist: "No Te Va Gustar" },
+        { rank: 35, title: "Obsesionario en La Mayor", artist: "Tan Bionica" },
+        { rank: 36, title: "Amor de Vago", artist: "La T y La M, Malandro" },
+        { rank: 37, title: "No Se Va", artist: "La T y La M" },
+        { rank: 38, title: "VeLDÁ", artist: "Bad Bunny, Omar Courtz, Dei V" },
+        { rank: 39, title: "El Teléfono", artist: "Héctor \"El Father\", Wisin & Yandel" },
+        { rank: 40, title: "9 de Julio", artist: "Callejeros" },
+        { rank: 41, title: "Había una Vez...", artist: "Indio Solari, Los Fundamentalistas del Aire Acondicionado" },
+        { rank: 42, title: "Esa Estrella Era Mi Lujo", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 43, title: "Pa' la Selección", artist: "La T y La M" },
+        { rank: 44, title: "La Cumbia De Los Trapos", artist: "Yerba Brava" },
+        { rank: 45, title: "Me Rehúso", artist: "Danny Ocean" },
+        { rank: 46, title: "Cuando No Era Cantante", artist: "El Bogueto, Yung Beef" },
+        { rank: 47, title: "Columbia", artist: "Quevedo" },
+        { rank: 48, title: "Todo un Palo", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 49, title: "Vencedores Vencidos", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 50, title: "La Bestia Pop", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 51, title: "Tarea Fina", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 52, title: "Será", artist: "Las Pelotas" },
+        { rank: 53, title: "Si Antes Te Hubiera Conocido", artist: "KAROL G" },
+        { rank: 54, title: "Wonderwall - Remastered", artist: "Oasis" },
+        { rank: 55, title: "Ji Ji Ji", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 56, title: "Q Hubo Amor (Medellín)", artist: "Ovy On The Drums, Jere Klein, Blessd" },
+        { rank: 57, title: "El Pibe de los Astilleros", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 58, title: "Toda Remix", artist: "Alex Rose, Rauw Alejandro, Lenny Tavárez, Lyanno, Cazzu" },
+        { rank: 59, title: "COQUETA", artist: "Fuerza Regida, Grupo Frontera" },
+        { rank: 60, title: "Flaca", artist: "Andrés Calamaro" },
+        { rank: 61, title: "Juguetes Perdidos", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 62, title: "Diles", artist: "Bad Bunny, Ozuna, Farruko, Arcángel, Ñengo Flow, DJ Luian, Mambo Kingz" },
+        { rank: 63, title: "Si No Es Muy Tarde - Versión Cumbia", artist: "Luciano Pereyra, Ezequiel Y La Clave, Un Poco de Ruido, Pinky SD" },
+        { rank: 64, title: "Tan Solo", artist: "Los Piojos" },
+        { rank: 65, title: "DtMF", artist: "Bad Bunny" },
+        { rank: 66, title: "Una Nueva Noche Fría", artist: "Callejeros" },
+        { rank: 67, title: "Cuidado Que Te Supero", artist: "Q' Lokura, Los Herrera" },
+        { rank: 68, title: "YO Y TÚ", artist: "Ovy On The Drums, Quevedo, Beéle" },
+        { rank: 69, title: "NO LES DA", artist: "Callejero Fino, Lea in the Mix" },
+        { rank: 70, title: "Jurabas Tu", artist: "Los del Fuego" },
+        { rank: 71, title: "Dos Amantes", artist: "TINI, Ulises Bueno" },
+        { rank: 72, title: "Sola (Remix)", artist: "Anuel AA, Daddy Yankee, Zion & Lennox, Farruko, Wisin" },
+        { rank: 73, title: "LUNA", artist: "Feid, ATL Jacob" },
+        { rank: 74, title: "Es un Secreto", artist: "Plan B" },
+        { rank: 75, title: "Con Otra", artist: "Cazzu" },
+        { rank: 76, title: "Salando las Heridas", artist: "Patricio Rey y sus Redonditos de Ricota" },
+        { rank: 77, title: "Puesto", artist: "Babasonicos" },
+        { rank: 78, title: "Amanece", artist: "Anuel AA, Haze" },
+        { rank: 79, title: "Cae el Sol", artist: "Airbag" },
+        { rank: 80, title: "Hoy", artist: "Valentino Merlo, The La Planta" },
+        { rank: 81, title: "VOY A LLEVARTE PA PR", artist: "Bad Bunny" },
+        { rank: 82, title: "LUCES DE COLORES", artist: "Omar Courtz" },
+        { rank: 83, title: "Billie Jean", artist: "Michael Jackson" },
+        { rank: 84, title: "Túnel de la Vida", artist: "El Plan De La Mariposa" },
+        { rank: 85, title: "Cicatrices", artist: "Airbag" },
+        { rank: 86, title: "Loca", artist: "Tan Bionica" },
+        { rank: 87, title: "despierta", artist: "Las Pelotas" },
+        { rank: 88, title: "Encuentro con un Ángel Amateur - En Vivo", artist: "Indio Solari, Los Fundamentalistas del Aire Acondicionado" },
+        { rank: 89, title: "LA CANCIÓN", artist: "J Balvin, Bad Bunny" },
+        { rank: 90, title: "Irresponsables", artist: "Babasonicos" },
+        { rank: 91, title: "EoO", artist: "Bad Bunny" },
+        { rank: 92, title: "Campanas en la Noche", artist: "Los Tipitos" },
+        { rank: 93, title: "NUEVAYoL", artist: "Bad Bunny" },
+        { rank: 94, title: "Every Breath You Take", artist: "The Police" },
+        { rank: 95, title: "Seguir Viviendo Sin Tu Amor", artist: "Luis Alberto Spinetta" },
+        { rank: 96, title: "Argentino yo soy", artist: "La T y La M" },
+        { rank: 97, title: "no tiene sentido", artist: "Beéle" },
+        { rank: 98, title: "Astros", artist: "Ciro y los Persas" },
+        { rank: 99, title: "Me Gusta", artist: "Ciro y los Persas" },
+        { rank: 100, title: "Fronteo", artist: "Plan B" }
+      ],
+      colombia: [
+        { rank: 1, title: "Todo Lo Fue", artist: "Lenin Ramírez" },
+        { rank: 2, title: "Dichavate", artist: "Ya Ice Dilan, Rey Tony, Helabusador, JipMusic Global, Dj Honda" },
+        { rank: 3, title: "El Beneficio De La Duda", artist: "Grupo Firme" },
+        { rank: 4, title: "La Plena - W Sound 05", artist: "W Sound, Beéle, Ovy On The Drums" },
+        { rank: 5, title: "LA VILLA", artist: "Ryan Castro, Kapo, Gangsta" },
+        { rank: 6, title: "GAMINA", artist: "Kris R., Los Money Makers" },
+        { rank: 7, title: "Pico Y Chao (W Sound 08)", artist: "W Sound, Kris R., Ovy On The Drums" },
+        { rank: 8, title: "CHÉVERE (premium_remix)", artist: "ARIA VEGA, Ryan Castro" },
+        { rank: 9, title: "TUKI TUKI", artist: "Kris R., GeezyDee, Flame 火炎" },
+        { rank: 10, title: "SUPERSTAR", artist: "Blessd, Los Money Makers" },
+        { rank: 11, title: "mi refe", artist: "Beéle, Ovy On The Drums" },
+        { rank: 12, title: "Solos", artist: "Tony Dize, Plan B" },
+        { rank: 13, title: "no tiene sentido", artist: "Beéle" },
+        { rank: 14, title: "Te Entiendo - Remix", artist: "Maisak, Feid, Maluma" },
+        { rank: 15, title: "Destino Final", artist: "Yeison Jimenez, Luis Alfonso" },
+        { rank: 16, title: "UWAIE", artist: "Kapo" },
+        { rank: 17, title: "LUNA", artist: "Feid, ATL Jacob" },
+        { rank: 18, title: "AMISTA", artist: "Blessd, Ovy On The Drums" },
+        { rank: 19, title: "COQUETA", artist: "Fuerza Regida, Grupo Frontera" },
+        { rank: 20, title: "NUEVA YORK", artist: "Blessd, Los Money Makers, Prodmonja" },
+        { rank: 21, title: "Ya Borracho", artist: "Herencia De Grandes" },
+        { rank: 22, title: "Encantadora", artist: "Yandel" },
+        { rank: 23, title: "4 Life", artist: "Kris R." },
+        { rank: 24, title: "Vete", artist: "Yeison Jimenez" },
+        { rank: 25, title: "Es un Secreto", artist: "Plan B" },
+        { rank: 26, title: "MERO TOTE", artist: "Blessd, De La Rose, Los Money Makers" },
+        { rank: 27, title: "50 MIL PIEX", artist: "Feid, Granuja" },
+        { rank: 28, title: "La María", artist: "Luister La Voz" },
+        { rank: 29, title: "El Teléfono", artist: "Héctor \"El Father\", Wisin & Yandel" },
+        { rank: 30, title: "Hasta Aquí Llegué", artist: "Nanpa Básico, Beéle" },
+        { rank: 31, title: "Las Muñequitas", artist: "Mr Plata, El Americano 4KT" },
+        { rank: 32, title: "quédate", artist: "Beéle" },
+        { rank: 33, title: "orióN", artist: "Boza, ELENA ROSE" },
+        { rank: 34, title: "TU VAS SIN (fav)", artist: "Rels B" },
+        { rank: 35, title: "Si Antes Te Hubiera Conocido", artist: "KAROL G" },
+        { rank: 36, title: "QUÉ LÍO", artist: "Blessd" },
+        { rank: 37, title: "GANAS", artist: "Kris R., Dimelo Magic, OGBOOY" },
+        { rank: 38, title: "Amor", artist: "Emmanuel Cortes" },
+        { rank: 39, title: "KOKO", artist: "Omar Courtz" },
+        { rank: 40, title: "CULE POCO (sirena_besarico_costeña)", artist: "ARIA VEGA" },
+        { rank: 41, title: "YOGURCITO", artist: "Blessd" },
+        { rank: 42, title: "Coleccionando Heridas", artist: "KAROL G, Marco Antonio Solís" },
+        { rank: 43, title: "capaz (merengueton)", artist: "Alleh, Yorghaki" },
+        { rank: 44, title: "Mal Amor", artist: "Luis Alberto Posada" },
+        { rank: 45, title: "SANKA", artist: "Ryan Castro, Dongo" },
+        { rank: 46, title: "Mírame", artist: "Blessd, Ovy On The Drums" },
+        { rank: 47, title: "EL AMOR DE SU VIDA", artist: "Grupo Frontera, Grupo Firme" },
+        { rank: 48, title: "Cuando No Era Cantante RMX - Remix", artist: "El Bogueto, Anuel AA, Fuerza Regida, Yung Beef" },
+        { rank: 49, title: "LA CANCIÓN", artist: "J Balvin, Bad Bunny" },
+        { rank: 50, title: "top diesel", artist: "Beéle" },
+        { rank: 51, title: "Ozono", artist: "Luister La Voz, maikol el insoportable" },
+        { rank: 52, title: "DÓNDE", artist: "Kapo, Ryan Castro" },
+        { rank: 53, title: "YOGURCITO REMIX (feat. Kris R., ROA)", artist: "Blessd, Anuel AA, Yan Block, Luar La L, Kris R., ROA" },
+        { rank: 54, title: "Ojalá", artist: "Ryan Castro" },
+        { rank: 55, title: "Imagínate", artist: "Danny Ocean, Kapo" },
+        { rank: 56, title: "Mala de Profesión", artist: "Yeison Jimenez" },
+        { rank: 57, title: "Me Rehúso", artist: "Danny Ocean" },
+        { rank: 58, title: "BAILE INoLVIDABLE", artist: "Bad Bunny" },
+        { rank: 59, title: "El Mejor - Remix", artist: "Yeison Jimenez, Chayín Rubio" },
+        { rank: 60, title: "Doma", artist: "Jósean Log" },
+        { rank: 61, title: "YO Y TÚ", artist: "Ovy On The Drums, Quevedo, Beéle" },
+        { rank: 62, title: "OHNANA", artist: "Kapo" },
+        { rank: 63, title: "SE ME OLVIDA", artist: "Maisak, Feid" },
+        { rank: 64, title: "Verano Rosa", artist: "KAROL G, Feid" },
+        { rank: 65, title: "Que vuelta vox", artist: "Feid" },
+        { rank: 66, title: "Mi Venganza", artist: "Alzate, Yeison Jimenez" },
+        { rank: 67, title: "En Las Noches Frias", artist: "Ñengo Flow" },
+        { rank: 68, title: "SUPERESTRELLA", artist: "Aitana" },
+        { rank: 69, title: "Polvo Rosita", artist: "Lenin Ramírez" },
+        { rank: 70, title: "MLP", artist: "Yeison Jimenez" },
+        { rank: 71, title: "Borro Cassette", artist: "Maluma" },
+        { rank: 72, title: "Marlboro Rojo", artist: "Fuerza Regida" },
+        { rank: 73, title: "Tú Con Él", artist: "Frankie Ruiz" },
+        { rank: 74, title: "Por Qué la Envidia", artist: "Yeison Jimenez" },
+        { rank: 75, title: "Hooka", artist: "Don Omar, Plan B" },
+        { rank: 76, title: "Ojitos Chiquitos", artist: "Don Omar" },
+        { rank: 77, title: "+57", artist: "KAROL G, Feid, DFZM, Ovy On The Drums, J Balvin, Maluma, Ryan Castro, Blessd" },
+        { rank: 78, title: "Dile", artist: "Don Omar" },
+        { rank: 79, title: "Permítame", artist: "Tony Dize, Yandel" },
+        { rank: 80, title: "DtMF", artist: "Bad Bunny" },
+        { rank: 81, title: "Ba Ba Bad Remix", artist: "Kybba, Sean Paul, Ryan Castro, Busy Signal" },
+        { rank: 82, title: "Billie Jean", artist: "Michael Jackson" },
+        { rank: 83, title: "Sexo, Sudor y Calor", artist: "J Alvarez, Ñejo & Dalmata" },
+        { rank: 84, title: "El Perdedor", artist: "Aventura" },
+        { rank: 85, title: "Ultra Complicado (feat. Sebas) - Remix", artist: "Kenny Die, Blessd, Kris R., Sebas" },
+        { rank: 86, title: "Hasta La Madre", artist: "Yeison Jimenez, Pasabordo" },
+        { rank: 87, title: "Un Perro Enamorado", artist: "Yeison Jimenez" },
+        { rank: 88, title: "EXCESOS", artist: "Fuerza Regida" },
+        { rank: 89, title: "Soltera - W Sound 01", artist: "W Sound, Blessd, Ovy On The Drums" },
+        { rank: 90, title: "TU SANCHO", artist: "Fuerza Regida" },
+        { rank: 91, title: "El Mayor De Los Ranas", artist: "Victor Valverde, JR Torres" },
+        { rank: 92, title: "Separados", artist: "Los Hijos De Puerto Rico" },
+        { rank: 93, title: "Se Acabó", artist: "Yeison Jimenez" },
+        { rank: 94, title: "RX", artist: "Don Omar, Kendo Kapponi" },
+        { rank: 95, title: "Dai Dai", artist: "Shakira, Burna Boy" },
+        { rank: 96, title: "EoO", artist: "Bad Bunny" },
+        { rank: 97, title: "Cuatro Babys (feat. Trap Capos, Noriel, Bryant Myers & Juhn)", artist: "Maluma, Trap Capos, Noriel, Bryant Myers, Juhn" },
+        { rank: 98, title: "NO CRY", artist: "Kapo" },
+        { rank: 99, title: "Q Hubo Amor (Medellín)", artist: "Ovy On The Drums, Jere Klein, Blessd" },
+        { rank: 100, title: "Según Quién", artist: "Maluma, Carín León" }
+      ]
+    };
+
+    const regionSelect = document.getElementById('regionSelect');
+    const searchInput = document.getElementById('searchInput');
+    const songListContainer = document.getElementById('songList');
+
+    function renderSongs() {
+      const selectedRegion = regionSelect.value;
+      const query = searchInput.value.toLowerCase().trim();
+      const songs = topSongs[selectedRegion] || [];
+
+      const filteredSongs = songs.filter(song => 
+        song.title.toLowerCase().includes(query) || 
+        song.artist.toLowerCase().includes(query)
+      );
+
+      if (filteredSongs.length === 0) {
+        songListContainer.innerHTML = `<div class="empty-message">No se encontraron resultados.</div>`;
+        return;
+      }
+
+      songListContainer.innerHTML = filteredSongs.map(song => `
+        <div class="song-card">
+          <div class="rank">#${song.rank}</div>
+          <div class="details">
+            <span class="title">${song.title}</span>
+            <span class="artist">${song.artist}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    regionSelect.addEventListener('change', renderSongs);
+    searchInput.addEventListener('input', renderSongs);
+
+    renderSongs();
+  </script>
+
 </body>
+</html>
