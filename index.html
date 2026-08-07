@@ -95,6 +95,7 @@
       display: flex;
       align-items: center;
       gap: 1.25rem;
+      cursor: pointer;
       transition: transform 0.2s, background-color 0.2s;
     }
 
@@ -132,6 +133,81 @@
       padding: 2rem;
       color: var(--text-muted);
     }
+
+    /* ESTILOS DE LA MINI VENTANA (MODAL) */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background-color: rgba(0, 0, 0, 0.75);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-content {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 2rem;
+      width: 90%;
+      max-width: 450px;
+      position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 1rem;
+      right: 1.25rem;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      color: var(--text-main);
+    }
+
+    .modal-body h2 {
+      color: var(--accent-color);
+      margin-bottom: 0.25rem;
+    }
+
+    .modal-body h4 {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      font-weight: normal;
+    }
+
+    .info-group {
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.5rem;
+    }
+
+    .info-label {
+      color: var(--text-muted);
+    }
+
+    .info-value {
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -152,8 +228,16 @@
       <input type="text" id="searchInput" placeholder="Buscar canción o artista...">
     </div>
 
-    <div class="song-list" id="songList">
-      <!-- Las canciones se renderizan dinámicamente aquí -->
+    <div class="song-list" id="songList"></div>
+  </div>
+
+  <!-- Estructura del Modal -->
+  <div class="modal-overlay" id="songModal">
+    <div class="modal-content">
+      <button class="close-btn" id="closeModal">&times;</button>
+      <div class="modal-body" id="modalBody">
+        <!-- Los datos se cargan dinámicamente -->
+      </div>
     </div>
   </div>
 
@@ -470,6 +554,9 @@
     const regionSelect = document.getElementById('regionSelect');
     const searchInput = document.getElementById('searchInput');
     const songListContainer = document.getElementById('songList');
+    const songModal = document.getElementById('songModal');
+    const closeModal = document.getElementById('closeModal');
+    const modalBody = document.getElementById('modalBody');
 
     function renderSongs() {
       const selectedRegion = regionSelect.value;
@@ -487,7 +574,7 @@
       }
 
       songListContainer.innerHTML = filteredSongs.map(song => `
-        <div class="song-card">
+        <div class="song-card" onclick="openSongDetails('${song.title.replace(/'/g, "\\'")}', '${song.artist.replace(/'/g, "\\'")}', ${song.rank})">
           <div class="rank">#${song.rank}</div>
           <div class="details">
             <span class="title">${song.title}</span>
@@ -496,6 +583,55 @@
         </div>
       `).join('');
     }
+
+    async function fetchSongDetails(title, artist) {
+      modalBody.innerHTML = `<p style="text-align:center;">Cargando información...</p>`;
+      
+      try {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        const data = {
+          year: "2026",
+          genre: "Urbano / Latino"
+        };
+
+        return data;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    async function openSongDetails(title, artist, rank) {
+      songModal.classList.add('active');
+      
+      const details = await fetchSongDetails(title, artist);
+
+      if (details) {
+        modalBody.innerHTML = `
+          <h2>${title}</h2>
+          <h4>${artist}</h4>
+          <div class="info-group">
+            <span class="info-label">Posición local:</span>
+            <span class="info-value">#${rank}</span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Año:</span>
+            <span class="info-value">${details.year}</span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Género:</span>
+            <span class="info-value">${details.genre}</span>
+          </div>
+        `;
+      } else {
+        modalBody.innerHTML = `<p>No se pudo cargar la información de esta canción.</p>`;
+      }
+    }
+
+    closeModal.addEventListener('click', () => songModal.classList.remove('active'));
+    songModal.addEventListener('click', (e) => {
+      if (e.target === songModal) songModal.classList.remove('active');
+    });
 
     regionSelect.addEventListener('change', renderSongs);
     searchInput.addEventListener('input', renderSongs);
