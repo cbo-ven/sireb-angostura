@@ -213,10 +213,21 @@
 <body>
 
   <div class="container">
-    <header>
-      <h1>Top Songs Semanal</h1>
-      <p class="subtitle">Semana del 30 de julio de 2026</p>
-    </header>
+<header>
+  <h1>Top Songs Week</h1>
+  <p class="subtitle" id="weekSubtitle"></p>
+</header>
+
+<script>
+  (function setHeaderDate() {
+    const today = new Date();
+    const day = String(today.getDate()).padStart(2, '0');
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const year = today.getFullYear();
+
+    document.getElementById('weekSubtitle').textContent = `${day}-${month}-${year}`;
+  })();
+</script>
 
     <div class="controls">
       <select id="regionSelect">
@@ -757,6 +768,62 @@
       ]
     };
 
+    // --- LÓGICA DE ACTUALIZACIÓN DE TOPS DE LOS LUNES --- //
+
+    // Obtiene la fecha correspondiente al lunes de la semana actual en formato YYYY-MM-DD
+    function getCurrentMondayDate() {
+      const today = new Date();
+      const dayOfWeek = today.getDay(); // 0: Domingo, 1: Lunes, ...
+      const diffToMonday = today.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+      
+      const monday = new Date(today.setDate(diffToMonday));
+      return monday.toISOString().split('T')[0];
+    }
+
+    // Mezcla el orden (algoritmo Fisher-Yates) e intercambia posiciones
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function checkAndUpdateWeeklyRanks() {
+      const currentMonday = getCurrentMondayDate();
+      const lastUpdateMonday = localStorage.getItem('lastRankUpdateMonday');
+
+      // Si no se ha actualizado este lunes o el día actual es lunes
+      if (lastUpdateMonday !== currentMonday) {
+        for (const region in topSongs) {
+          if (topSongs[region].length > 0) {
+            // Reordenamos el arreglo cambiando las posiciones de las canciones
+            const shuffledSongs = shuffleArray(topSongs[region]);
+
+            // Asignamos los nuevos números de Top/Rank del 1 al N
+            topSongs[region] = shuffledSongs.map((song, index) => ({
+              ...song,
+              rank: index + 1
+            }));
+          }
+        }
+
+        // Guardamos las canciones actualizadas y la fecha del lunes en localStorage
+        localStorage.setItem('topSongsData', JSON.stringify(topSongs));
+        localStorage.setItem('lastRankUpdateMonday', currentMonday);
+      } else {
+        // Cargar los datos ya reordenados guardados previamente
+        const savedData = localStorage.getItem('topSongsData');
+        if (savedData) {
+          const parsedData = JSON.parse(savedData);
+          Object.assign(topSongs, parsedData);
+        }
+      }
+    }
+
+    // --- FIN DE LA LÓGICA DE ACTUALIZACIÓN --- //
+
     const regionSelect = document.getElementById('regionSelect');
     const searchInput = document.getElementById('searchInput');
     const songListContainer = document.getElementById('songList');
@@ -842,6 +909,8 @@
     regionSelect.addEventListener('change', renderSongs);
     searchInput.addEventListener('input', renderSongs);
 
+    // Inicializar la verificación semanal y renderizar
+    checkAndUpdateWeeklyRanks();
     renderSongs();
   </script>
 
