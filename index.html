@@ -190,8 +190,9 @@
       background-color: var(--primary-red-hover);
     }
 
-    .btn-submit:active {
-      transform: scale(0.99);
+    .btn-submit:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
     .alert-msg {
@@ -334,6 +335,12 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
     }
 
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .menu-toggle-btn {
       background: none;
       border: none;
@@ -346,6 +353,25 @@
 
     .menu-toggle-btn:hover {
       background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .db-status {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background-color: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .db-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #10b981;
     }
 
     .user-menu {
@@ -644,6 +670,20 @@
       color: #991b1b;
     }
 
+    .action-toggle-btn {
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      padding: 4px 9px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .action-toggle-btn:hover {
+      background: #e5e7eb;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -794,7 +834,7 @@
             <a href="#" id="forgotPasswordLink" class="forgot-link">¿Has olvidado tu contraseña?</a>
           </div>
 
-          <button type="submit" class="btn-submit">Iniciar sesión</button>
+          <button type="submit" id="btnLoginSubmit" class="btn-submit">Iniciar sesión</button>
         </form>
       </div>
     </main>
@@ -909,7 +949,13 @@
 
     <div class="content-wrapper">
       <header class="topbar">
-        <button id="toggleSidebarBtn" class="menu-toggle-btn" title="Mostrar/Ocultar menú" type="button">☰</button>
+        <div class="topbar-left">
+          <button id="toggleSidebarBtn" class="menu-toggle-btn" title="Mostrar/Ocultar menú" type="button">☰</button>
+          <span id="dbStatusBadge" class="db-status" title="Conectado a sireb-2026">
+            <span class="db-dot"></span>
+            <span id="dbStatusText">Firebase conectado</span>
+          </span>
+        </div>
 
         <div class="user-menu">
           <button id="userMenuBtn" class="user-trigger" type="button">
@@ -1051,7 +1097,7 @@
           <div class="stat-card accent-orange">
             <div class="stat-info">
               <span class="stat-label">Militantes<br>CCBI</span>
-              <span id="countMilCcbi" class="stat-value">26</span>
+              <span id="countMilCcbi" class="stat-value">0</span>
             </div>
             <div class="stat-icon-box icon-orange">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15 11V5l-3-3-3 3v2H3v14h18V11h-6zm-8 8H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm6 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm6 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></svg>
@@ -1061,7 +1107,7 @@
           <div class="stat-card accent-orange">
             <div class="stat-info">
               <span class="stat-label">Militantes<br>CBBI</span>
-              <span id="countMilCbbi" class="stat-value">15</span>
+              <span id="countMilCbbi" class="stat-value">0</span>
             </div>
             <div class="stat-icon-box icon-orange">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M15 11V5l-3-3-3 3v2H3v14h18V11h-6zm-8 8H5v-2h2v2zm0-4H5v-2h2v2zm0-4H5V9h2v2zm6 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V9h2v2zm0-4h-2V5h2v2zm6 12h-2v-2h2v2zm0-4h-2v-2h2v2z"/></svg>
@@ -1084,9 +1130,12 @@
                 <th>Responsabilidad</th>
                 <th>Teléfono</th>
                 <th>Estado</th>
+                <th>Acción</th>
               </tr>
             </thead>
-            <tbody id="militantesTableBody"></tbody>
+            <tbody id="militantesTableBody">
+              <tr><td colspan="7" style="text-align:center; color:#6b7280; padding:20px;">Cargando registros desde Firebase...</td></tr>
+            </tbody>
           </table>
         </section>
       </main>
@@ -1121,245 +1170,393 @@
           <input type="text" id="milCargo" required placeholder="Ej: VOCERO DE ORGANIZACIÓN">
         </div>
         <div class="modal-field">
-          <label for="milTelefono">Teléfono</label>
+          <label for="milTelefono">Teléfono (sin guiones)</label>
           <input type="text" id="milTelefono" required placeholder="Ej: 04141234567">
         </div>
         <div class="modal-footer">
           <button id="cancelModalBtn" type="button" class="btn btn-red">Cancelar</button>
-          <button type="submit" class="btn btn-blue">Guardar</button>
+          <button type="submit" id="btnGuardarMilitante" class="btn btn-blue">Guardar en Firebase</button>
         </div>
       </form>
     </div>
   </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      const ADMIN_USER = 'admin';
-      const ADMIN_PASS = '1234567890';
+  <!-- FIREBASE SDK Y LÓGICA DE APLICACIÓN -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      doc,
+      updateDoc,
+      onSnapshot,
+      getDocs,
+      query,
+      where,
+      orderBy,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-      const loginView = document.getElementById('loginView');
-      const homeView = document.getElementById('homeView');
-      const loginForm = document.getElementById('loginForm');
-      const usernameInput = document.getElementById('username');
-      const passwordInput = document.getElementById('password');
-      const togglePasswordBtn = document.getElementById('togglePassword');
-      const eyeIcon = document.getElementById('eyeIcon');
-      const alertBox = document.getElementById('alertBox');
-      const forgotLink = document.getElementById('forgotPasswordLink');
-      const displayUserName = document.getElementById('displayUserName');
+    const firebaseConfig = {
+      apiKey: "AIzaSyA-PmPnMtS8sCx2MvMkGJmVmWarRSrWlNo",
+      authDomain: "sireb-2026.firebaseapp.com",
+      projectId: "sireb-2026",
+      storageBucket: "sireb-2026.firebasestorage.app",
+      messagingSenderId: "908072425054",
+      appId: "1:908072425054:web:bc1d9e8a5c33f8d58986cf",
+      measurementId: "G-QDWC9J5CCM"
+    };
 
-      function showHome(userLabel) {
-        displayUserName.textContent = userLabel.toUpperCase();
-        loginView.classList.remove('active');
-        homeView.classList.add('active');
+    const app = initializeApp(firebaseConfig);
+    const analytics = getAnalytics(app);
+    const db = getFirestore(app);
+
+    // Credenciales por defecto
+    const ADMIN_USER = 'admin';
+    const ADMIN_PASS = '1234567890';
+
+    // Elementos del DOM
+    const loginView = document.getElementById('loginView');
+    const homeView = document.getElementById('homeView');
+    const loginForm = document.getElementById('loginForm');
+    const usernameInput = document.getElementById('username');
+    const passwordInput = document.getElementById('password');
+    const togglePasswordBtn = document.getElementById('togglePassword');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const alertBox = document.getElementById('alertBox');
+    const forgotLink = document.getElementById('forgotPasswordLink');
+    const btnLoginSubmit = document.getElementById('btnLoginSubmit');
+    const displayUserName = document.getElementById('displayUserName');
+    const dbStatusText = document.getElementById('dbStatusText');
+
+    let militantes = [];
+    let currentTab = 'ACTIVO';
+    let unsubscribeMilitantes = null;
+
+    function showHome(userLabel) {
+      displayUserName.textContent = userLabel.toUpperCase();
+      sessionStorage.setItem('sireb_user', userLabel.toUpperCase());
+      loginView.classList.remove('active');
+      homeView.classList.add('active');
+      iniciarEscuchaFirestore();
+    }
+
+    function showLogin() {
+      sessionStorage.removeItem('sireb_user');
+      if (unsubscribeMilitantes) {
+        unsubscribeMilitantes();
+        unsubscribeMilitantes = null;
+      }
+      homeView.classList.remove('active');
+      loginView.classList.add('active');
+      loginForm.reset();
+      alertBox.style.display = 'none';
+    }
+
+    // Restaurar sesión si ya estaba abierta en esta pestaña
+    const savedSessionUser = sessionStorage.getItem('sireb_user');
+    if (savedSessionUser) {
+      showHome(savedSessionUser);
+    }
+
+    // Mostrar / ocultar contraseña
+    togglePasswordBtn.addEventListener('click', () => {
+      const isPassword = passwordInput.getAttribute('type') === 'password';
+      passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+
+      if (isPassword) {
+        eyeIcon.innerHTML = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
+        togglePasswordBtn.title = 'Ocultar contraseña';
+      } else {
+        eyeIcon.innerHTML = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
+        togglePasswordBtn.title = 'Mostrar contraseña';
+      }
+    });
+
+    forgotLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      alert('Acceso administrador: Usuario "admin" | Clave "1234567890"');
+    });
+
+    // Validación de Login (admin local + consulta opcional a colección "usuarios" en Firestore)
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const userVal = usernameInput.value.trim();
+      const passVal = passwordInput.value.trim();
+
+      if (!userVal || !passVal) {
+        alertBox.textContent = 'Por favor, ingrese su usuario y contraseña.';
+        alertBox.style.display = 'block';
+        return;
       }
 
-      function showLogin() {
-        homeView.classList.remove('active');
-        loginView.classList.add('active');
-        loginForm.reset();
-        alertBox.style.display = 'none';
-      }
+      alertBox.style.display = 'none';
 
-      // 1. Mostrar / ocultar contraseña
-      togglePasswordBtn.addEventListener('click', () => {
-        const isPassword = passwordInput.getAttribute('type') === 'password';
-        passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
-
-        if (isPassword) {
-          eyeIcon.innerHTML = '<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>';
-          togglePasswordBtn.title = 'Ocultar contraseña';
+      // 1. Acceso administrador directo
+      if (userVal.toLowerCase() === ADMIN_USER) {
+        if (passVal === ADMIN_PASS) {
+          showHome('ADMIN');
         } else {
-          eyeIcon.innerHTML = '<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>';
-          togglePasswordBtn.title = 'Mostrar contraseña';
-        }
-      });
-
-      forgotLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        alert('Usuario admin: admin | Clave: 1234567890');
-      });
-
-      // 2. Validación de acceso y carga de Home integrada
-      loginForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-
-        const userVal = usernameInput.value.trim();
-        const passVal = passwordInput.value.trim();
-
-        if (!userVal || !passVal) {
-          alertBox.textContent = 'Por favor, ingrese su usuario y contraseña.';
-          alertBox.style.display = 'block';
-          return;
-        }
-
-        // Si intenta ingresar como admin, exige la clave exacta
-        if (userVal.toLowerCase() === ADMIN_USER && passVal !== ADMIN_PASS) {
           alertBox.textContent = 'Contraseña incorrecta para el usuario admin.';
           alertBox.style.display = 'block';
-          return;
         }
-
-        alertBox.style.display = 'none';
-        showHome(userVal);
-      });
-
-      // 3. Interacciones de Home
-      const sidebar = document.getElementById('sidebar');
-      document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
-        sidebar.classList.toggle('collapsed');
-      });
-
-      document.querySelectorAll('.nav-item.has-sub > .nav-link').forEach(link => {
-        link.addEventListener('click', () => {
-          link.parentElement.classList.toggle('open');
-        });
-      });
-
-      const userMenuBtn = document.getElementById('userMenuBtn');
-      const userDropdown = document.getElementById('userDropdown');
-
-      userMenuBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        userDropdown.classList.toggle('show');
-      });
-
-      document.addEventListener('click', () => {
-        userDropdown.classList.remove('show');
-      });
-
-      document.getElementById('logoutBtn').addEventListener('click', () => {
-        showLogin();
-      });
-
-      // Filtros UTM
-      const dataTerritorial = {
-        'BOLIVAR': {
-          'ANGOSTURA DEL ORINOCO': ['CATEDRAL', 'VISTA HERMOSA', 'AGUA SALADA', 'LA SABANITA', 'MARHUANTA'],
-          'CARONI': ['CACHAMAY', 'CHIRICA', 'DALLA COSTA', 'UNARE']
-        },
-        'MIRANDA': {
-          'SUCRE': ['PETARE', 'FILAS DE MARICHE', 'LA DOLORITA', 'CAUCAGUITA'],
-          'GUAICAIPURO': ['LOS TEQUES', 'CECILIO ACOSTA']
-        },
-        'DISTRITO CAPITAL': {
-          'LIBERTADOR': ['EL VALLE', 'SUCRE', '23 DE ENERO', 'SAN JUAN']
-        }
-      };
-
-      const selEstado = document.getElementById('selEstado');
-      const selMunicipio = document.getElementById('selMunicipio');
-      const selParroquia = document.getElementById('selParroquia');
-
-      selEstado.addEventListener('change', () => {
-        selMunicipio.innerHTML = '<option value="">Seleccione...</option>';
-        selParroquia.innerHTML = '<option value="">Seleccione...</option>';
-        if (selEstado.value && dataTerritorial[selEstado.value]) {
-          Object.keys(dataTerritorial[selEstado.value]).forEach(mun => {
-            selMunicipio.innerHTML += `<option value="${mun}">${mun}</option>`;
-          });
-        }
-      });
-
-      selMunicipio.addEventListener('change', () => {
-        selParroquia.innerHTML = '<option value="">Seleccione...</option>';
-        if (selEstado.value && selMunicipio.value && dataTerritorial[selEstado.value][selMunicipio.value]) {
-          dataTerritorial[selEstado.value][selMunicipio.value].forEach(parr => {
-            selParroquia.innerHTML += `<option value="${parr}">${parr}</option>`;
-          });
-        }
-      });
-
-      document.getElementById('clearFiltersBtn').addEventListener('click', () => {
-        document.querySelectorAll('.filter-select').forEach(sel => { sel.value = ''; });
-        selMunicipio.innerHTML = '<option value="">Seleccione...</option>';
-        selParroquia.innerHTML = '<option value="">Seleccione...</option>';
-      });
-
-      // Tabla Activos / Inactivos
-      let militantes = [
-        { cedula: '15432890', nombre: 'ISAIAS LOPEZ', tipo: 'CCBI', cargo: 'COORDINADOR PRINCIPAL', telefono: '04148521478', estatus: 'ACTIVO' },
-        { cedula: '19874512', nombre: 'MARIA FERNANDA RUIZ', tipo: 'CBBI', cargo: 'VOCERA DE MOVILIZACIÓN', telefono: '04249632587', estatus: 'ACTIVO' },
-        { cedula: '22654987', nombre: 'JOSE GREGORIO MARTINEZ', tipo: 'CCBI', cargo: 'VOCERO DE FORMACIÓN', telefono: '04167418529', estatus: 'ACTIVO' },
-        { cedula: '17321654', nombre: 'CARMEN ELENA GOMEZ', tipo: 'CBBI', cargo: 'VOCERA DE COMUNICACIÓN', telefono: '04123698521', estatus: 'INACTIVO' }
-      ];
-
-      let currentTab = 'ACTIVO';
-      const tbody = document.getElementById('militantesTableBody');
-
-      function renderTable() {
-        const filtrados = militantes.filter(m => m.estatus === currentTab);
-        tbody.innerHTML = '';
-
-        if (filtrados.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#6b7280; padding:20px;">No hay registros en esta pestaña.</td></tr>`;
-          return;
-        }
-
-        filtrados.forEach(m => {
-          const badgeClass = m.estatus === 'ACTIVO' ? 'badge-active' : 'badge-inactive';
-          tbody.innerHTML += `
-            <tr>
-              <td>${m.cedula}</td>
-              <td><strong>${m.nombre}</strong></td>
-              <td>${m.tipo}</td>
-              <td>${m.cargo}</td>
-              <td>${m.telefono}</td>
-              <td><span class="badge ${badgeClass}">${m.estatus}</span></td>
-            </tr>
-          `;
-        });
+        return;
       }
 
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          currentTab = btn.dataset.tab;
-          renderTable();
+      // 2. Verificar si existe otro usuario en la colección "usuarios" de Firestore
+      btnLoginSubmit.disabled = true;
+      btnLoginSubmit.textContent = 'Verificando...';
+
+      try {
+        const qUsers = query(
+          collection(db, 'usuarios'),
+          where('usuario', '==', userVal.toLowerCase()),
+          where('clave', '==', passVal)
+        );
+        const snap = await getDocs(qUsers);
+
+        if (!snap.empty) {
+          const userData = snap.docs[0].data();
+          showHome(userData.nombre || userVal);
+        } else {
+          alertBox.textContent = 'Usuario o contraseña incorrectos.';
+          alertBox.style.display = 'block';
+        }
+      } catch (err) {
+        console.error('Error verificando usuario:', err);
+        alertBox.textContent = 'Usuario o contraseña incorrectos.';
+        alertBox.style.display = 'block';
+      } finally {
+        btnLoginSubmit.disabled = false;
+        btnLoginSubmit.textContent = 'Iniciar sesión';
+      }
+    });
+
+    // ================= LÓGICA DE HOME Y FIRESTORE =================
+    const sidebar = document.getElementById('sidebar');
+    document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+    });
+
+    document.querySelectorAll('.nav-item.has-sub > .nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        link.parentElement.classList.toggle('open');
+      });
+    });
+
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userDropdown = document.getElementById('userDropdown');
+
+    userMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userDropdown.classList.toggle('show');
+    });
+
+    document.addEventListener('click', () => {
+      userDropdown.classList.remove('show');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      showLogin();
+    });
+
+    // Filtros territoriales en cascada
+    const dataTerritorial = {
+      'BOLIVAR': {
+        'ANGOSTURA DEL ORINOCO': ['CATEDRAL', 'VISTA HERMOSA', 'AGUA SALADA', 'LA SABANITA', 'MARHUANTA'],
+        'CARONI': ['CACHAMAY', 'CHIRICA', 'DALLA COSTA', 'UNARE']
+      },
+      'MIRANDA': {
+        'SUCRE': ['PETARE', 'FILAS DE MARICHE', 'LA DOLORITA', 'CAUCAGUITA'],
+        'GUAICAIPURO': ['LOS TEQUES', 'CECILIO ACOSTA']
+      },
+      'DISTRITO CAPITAL': {
+        'LIBERTADOR': ['EL VALLE', 'SUCRE', '23 DE ENERO', 'SAN JUAN']
+      }
+    };
+
+    const selEstado = document.getElementById('selEstado');
+    const selMunicipio = document.getElementById('selMunicipio');
+    const selParroquia = document.getElementById('selParroquia');
+
+    selEstado.addEventListener('change', () => {
+      selMunicipio.innerHTML = '<option value="">Seleccione...</option>';
+      selParroquia.innerHTML = '<option value="">Seleccione...</option>';
+      if (selEstado.value && dataTerritorial[selEstado.value]) {
+        Object.keys(dataTerritorial[selEstado.value]).forEach(mun => {
+          selMunicipio.innerHTML += `<option value="${mun}">${mun}</option>`;
+        });
+      }
+      renderTable();
+    });
+
+    selMunicipio.addEventListener('change', () => {
+      selParroquia.innerHTML = '<option value="">Seleccione...</option>';
+      if (selEstado.value && selMunicipio.value && dataTerritorial[selEstado.value][selMunicipio.value]) {
+        dataTerritorial[selEstado.value][selMunicipio.value].forEach(parr => {
+          selParroquia.innerHTML += `<option value="${parr}">${parr}</option>`;
+        });
+      }
+      renderTable();
+    });
+
+    document.querySelectorAll('.filter-select').forEach(sel => {
+      if (sel !== selEstado && sel !== selMunicipio) {
+        sel.addEventListener('change', renderTable);
+      }
+    });
+
+    document.getElementById('clearFiltersBtn').addEventListener('click', () => {
+      document.querySelectorAll('.filter-select').forEach(sel => { sel.value = ''; });
+      selMunicipio.innerHTML = '<option value="">Seleccione...</option>';
+      selParroquia.innerHTML = '<option value="">Seleccione...</option>';
+      renderTable();
+    });
+
+    // Escucha en tiempo real de la colección "militantes" en Firestore
+    function iniciarEscuchaFirestore() {
+      if (unsubscribeMilitantes) return;
+
+      const qMilitantes = query(collection(db, 'militantes'), orderBy('creadoEn', 'desc'));
+
+      unsubscribeMilitantes = onSnapshot(qMilitantes, (snapshot) => {
+        dbStatusText.textContent = 'Firebase sincronizado';
+        militantes = snapshot.docs.map(docSnap => ({
+          id: docSnap.id,
+          ...docSnap.data()
+        }));
+        actualizarContadores();
+        renderTable();
+      }, (error) => {
+        console.error('Error en Firestore:', error);
+        dbStatusText.textContent = 'Revisar reglas Firestore';
+        document.getElementById('militantesTableBody').innerHTML =
+          `<tr><td colspan="7" style="text-align:center; color:#b91c1c; padding:20px;">No se pudo leer la colección "militantes". Verifica que las reglas de Firestore permitan lectura/escritura.</td></tr>`;
+      });
+    }
+
+    function actualizarContadores() {
+      const activos = militantes.filter(m => m.estatus === 'ACTIVO');
+      const totalCcbi = activos.filter(m => m.tipo === 'CCBI').length;
+      const totalCbbi = activos.filter(m => m.tipo === 'CBBI').length;
+
+      document.getElementById('countMilCcbi').textContent = totalCcbi;
+      document.getElementById('countMilCbbi').textContent = totalCbbi;
+    }
+
+    const tbody = document.getElementById('militantesTableBody');
+
+    function renderTable() {
+      const estadoFiltro = selEstado.value;
+      const munFiltro = selMunicipio.value;
+      const parrFiltro = selParroquia.value;
+
+      const filtrados = militantes.filter(m => {
+        if (m.estatus !== currentTab) return false;
+        if (estadoFiltro && m.estado && m.estado !== estadoFiltro) return false;
+        if (munFiltro && m.municipio && m.municipio !== munFiltro) return false;
+        if (parrFiltro && m.parroquia && m.parroquia !== parrFiltro) return false;
+        return true;
+      });
+
+      tbody.innerHTML = '';
+
+      if (filtrados.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#6b7280; padding:20px;">No hay militantes ${currentTab.toLowerCase()}s registrados.</td></tr>`;
+        return;
+      }
+
+      filtrados.forEach(m => {
+        const badgeClass = m.estatus === 'ACTIVO' ? 'badge-active' : 'badge-inactive';
+        const nextStatus = m.estatus === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO';
+        const btnLabel = m.estatus === 'ACTIVO' ? 'Desactivar' : 'Activar';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${m.cedula || ''}</td>
+          <td><strong>${m.nombre || ''}</strong></td>
+          <td>${m.tipo || ''}</td>
+          <td>${m.cargo || ''}</td>
+          <td>${m.telefono || ''}</td>
+          <td><span class="badge ${badgeClass}">${m.estatus}</span></td>
+          <td><button type="button" class="action-toggle-btn" data-id="${m.id}" data-next="${nextStatus}">${btnLabel}</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Botón para cambiar entre Activo / Inactivo en Firebase
+      tbody.querySelectorAll('.action-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const docId = btn.dataset.id;
+          const nuevoEstatus = btn.dataset.next;
+          btn.disabled = true;
+          try {
+            await updateDoc(doc(db, 'militantes', docId), { estatus: nuevoEstatus });
+          } catch (err) {
+            console.error('Error actualizando estado:', err);
+            alert('Error al actualizar estado en Firebase.');
+            btn.disabled = false;
+          }
         });
       });
+    }
 
-      renderTable();
-
-      // Modal Nuevo Militante
-      const modal = document.getElementById('militanteModal');
-      const openModalBtn = document.getElementById('openModalBtn');
-      const closeModalBtn = document.getElementById('closeModalBtn');
-      const cancelModalBtn = document.getElementById('cancelModalBtn');
-      const militanteForm = document.getElementById('militanteForm');
-
-      const closeModal = () => modal.classList.remove('open');
-
-      openModalBtn.addEventListener('click', () => modal.classList.add('open'));
-      closeModalBtn.addEventListener('click', closeModal);
-      cancelModalBtn.addEventListener('click', closeModal);
-
-      militanteForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const nuevo = {
-          cedula: document.getElementById('milCedula').value.trim().replace(/\D/g, ''),
-          nombre: document.getElementById('milNombre').value.trim().toUpperCase(),
-          tipo: document.getElementById('milTipo').value,
-          cargo: document.getElementById('milCargo').value.trim().toUpperCase(),
-          telefono: document.getElementById('milTelefono').value.trim().replace(/\D/g, ''),
-          estatus: 'ACTIVO'
-        };
-
-        militantes.unshift(nuevo);
-
-        if (nuevo.tipo === 'CCBI') {
-          const el = document.getElementById('countMilCcbi');
-          el.textContent = parseInt(el.textContent, 10) + 1;
-        } else {
-          const el = document.getElementById('countMilCbbi');
-          el.textContent = parseInt(el.textContent, 10) + 1;
-        }
-
-        militanteForm.reset();
-        closeModal();
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTab = btn.dataset.tab;
         renderTable();
       });
+    });
+
+    // Modal Nuevo Militante -> Guardar en Firestore
+    const modal = document.getElementById('militanteModal');
+    const openModalBtn = document.getElementById('openModalBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cancelModalBtn = document.getElementById('cancelModalBtn');
+    const militanteForm = document.getElementById('militanteForm');
+    const btnGuardarMilitante = document.getElementById('btnGuardarMilitante');
+
+    const closeModal = () => modal.classList.remove('open');
+
+    openModalBtn.addEventListener('click', () => modal.classList.add('open'));
+    closeModalBtn.addEventListener('click', closeModal);
+    cancelModalBtn.addEventListener('click', closeModal);
+
+    militanteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const nuevoMilitante = {
+        cedula: document.getElementById('milCedula').value.trim().replace(/\D/g, ''),
+        nombre: document.getElementById('milNombre').value.trim().toUpperCase(),
+        tipo: document.getElementById('milTipo').value,
+        cargo: document.getElementById('milCargo').value.trim().toUpperCase(),
+        telefono: document.getElementById('milTelefono').value.trim().replace(/\D/g, ''),
+        estado: selEstado.value || 'BOLIVAR',
+        municipio: selMunicipio.value || 'ANGOSTURA DEL ORINOCO',
+        parroquia: selParroquia.value || '',
+        estatus: 'ACTIVO',
+        creadoEn: serverTimestamp()
+      };
+
+      btnGuardarMilitante.disabled = true;
+      btnGuardarMilitante.textContent = 'Guardando...';
+
+      try {
+        await addDoc(collection(db, 'militantes'), nuevoMilitante);
+        militanteForm.reset();
+        closeModal();
+      } catch (error) {
+        console.error('Error al guardar en Firebase:', error);
+        alert('Error al guardar en Firebase. Verifica las reglas de seguridad de Cloud Firestore en tu consola.');
+      } finally {
+        btnGuardarMilitante.disabled = false;
+        btnGuardarMilitante.textContent = 'Guardar en Firebase';
+      }
     });
   </script>
 </body>
