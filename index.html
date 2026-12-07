@@ -1423,7 +1423,7 @@
       const qMilitantes = query(collection(db, 'militantes'), orderBy('creadoEn', 'desc'));
 
       unsubscribeMilitantes = onSnapshot(qMilitantes, (snapshot) => {
-        dbStatusText.textContent = 'Firebase sincronizado';
+        dbStatusText.textContent = 'Sincronizado';
         militantes = snapshot.docs.map(docSnap => ({
           id: docSnap.id,
           ...docSnap.data()
